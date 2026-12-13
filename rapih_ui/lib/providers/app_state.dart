@@ -40,6 +40,30 @@ class AppState extends ChangeNotifier {
   String _organizeTarget = 'downloads';
   String get organizeTarget => _organizeTarget;
 
+  RelocateScanResult? _relocateResult;
+  RelocateScanResult? get relocateResult => _relocateResult;
+
+  List<RelocateMovedRecord> _relocatedHistory = [];
+  List<RelocateMovedRecord> get relocatedHistory => _relocatedHistory;
+
+  bool _isScanningRelocate = false;
+  bool get isScanningRelocate => _isScanningRelocate;
+
+  bool _isMovingRelocate = false;
+  bool get isMovingRelocate => _isMovingRelocate;
+
+  bool _autoLinkPath = true;
+  bool get autoLinkPath => _autoLinkPath;
+
+  String _relocateDestRoot = r'D:\RapihMoved';
+  String get relocateDestRoot => _relocateDestRoot;
+
+  RelocateCategory? _relocateFilter;
+  RelocateCategory? get relocateFilter => _relocateFilter;
+
+  String _relocateSearchQuery = '';
+  String get relocateSearchQuery => _relocateSearchQuery;
+
   AppState({bool autoInit = true}) {
     if (autoInit) {
       init();
@@ -56,7 +80,9 @@ class AppState extends ChangeNotifier {
     await _engine.initEngine();
     await refreshDiskStats();
     await refreshQuarantine();
+    await refreshRelocatedHistory();
     await runQuickScan();
+    await scanRelocate();
   }
 
   void setNavIndex(int index) {
@@ -123,11 +149,13 @@ class AppState extends ChangeNotifier {
 
   void toggleAllFileSelection(bool select) {
     if (_scanResult == null) return;
-    for (final f in _scanResult!.items) {
+    for (final f in filteredFiles) {
       f.isSelected = select;
     }
     notifyListeners();
   }
+
+  Future<bool> openFileInOs(String path) => _engine.openFile(path);
 
   void toggleOrganizeItem(OrganizePlanItem item) {
     item.isSelected = !item.isSelected;
@@ -188,13 +216,19 @@ class AppState extends ChangeNotifier {
     if (selected.isEmpty) return 0;
 
     final paths = selected.map((f) => f.path).toList();
-    await _engine.quarantineFiles(paths);
+    final entries = await _engine.quarantineFiles(paths);
 
-    _scanResult!.items.removeWhere((f) => f.isSelected);
+    if (_engine.isLive) {
+      final movedSet = entries.map((e) => e.originalPath).toSet();
+      _scanResult!.items.removeWhere((f) => movedSet.contains(f.path));
+    } else {
+      _scanResult!.items.removeWhere((f) => f.isSelected);
+    }
+
     await refreshQuarantine();
     await refreshDiskStats();
     notifyListeners();
-    return selected.length;
+    return _engine.isLive ? entries.length : selected.length;
   }
 
   Future<DirectDeleteResult> deleteSelectedFilesDirectly() async {
@@ -260,6 +294,148 @@ class AppState extends ChangeNotifier {
     final count = await _engine.purgeFiles(ids);
     await refreshQuarantine();
     await refreshDiskStats();
+    return count;
+  }
+
+  void setAutoLinkPath(bool enabled) {
+    _autoLinkPath = enabled;
+    notifyListeners();
+  }
+
+  void setRelocateFilter(RelocateCategory? category) {
+    _relocateFilter = category;
+    notifyListeners();
+  }
+
+  void setRelocateSearchQuery(String q) {
+    _relocateSearchQuery = q.toLowerCase();
+    notifyListeners();
+  }
+
+  Future<void> scanRelocate([String? customDestRoot]) async {
+    if (customDestRoot != null && customDestRoot.trim().isNotEmpty) {
+      _relocateDestRoot = customDestRoot.trim();
+    }
+    _isScanningRelocate = true;
+    notifyListeners();
+
+    try {
+      _relocateResult = await _engine.scanRelocate(destRoot: _relocateDestRoot);
+    } catch (_) {}
+
+    _isScanningRelocate = false;
+    notifyListeners();
+  }
+
+  Future<void> refreshRelocatedHistory() async {
+    _relocatedHistory = await _engine.listRelocated();
+    notifyListeners();
+  }
+
+  void toggleRelocateSelection(RelocateCandidate item) {
+    item.isSelected = !item.isSelected;
+    notifyListeners();
+  }
+
+  void toggleAllRelocateSelection(bool select) {
+    if (_relocateResult == null) return;
+    for (final item in filteredRelocateItems) {
+      if (!select || !item.isRunning) {
+        item.isSelected = select;
+      }
+    }
+    notifyListeners();
+  }
+
+  List<RelocateCandidate> get filteredRelocateItems {
+    if (_relocateResult == null) return [];
+    return _relocateResult!.items.where((item) {
+      if (_relocateFilter != null && item.category != _relocateFilter) {
+        return false;
+      }
+      if (_relocateSearchQuery.isNotEmpty) {
+        return item.name.toLowerCase().contains(_relocateSearchQuery) ||
+            item.sourcePath.toLowerCase().contains(_relocateSearchQuery);
+      }
+      return true;
+    }).toList();
+  }
+
+  int get selectedRelocateCount =>
+      _relocateResult?.items.where((i) => i.isSelected).length ?? 0;
+
+  int get selectedRelocateTotalBytes => _relocateResult?.items
+          .where((i) => i.isSelected)
+          .fold<int>(0, (sum, i) => sum + i.sizeBytes) ??
+      0;
+
+  String get selectedRelocateHumanBytes {
+    final b = selectedRelocateTotalBytes;
+    if (b >= 1073741824) return '${(b / 1073741824).toStringAsFixed(2)} GB';
+    if (b >= 1048576) return '${(b / 1048576).toStringAsFixed(1)} MB';
+    if (b >= 1024) return '${(b / 1024).toStringAsFixed(1)} KB';
+    return '$b B';
+  }
+
+  Future<RelocateExecuteResult> executeSelectedRelocate() async {
+    if (_relocateResult == null) {
+      return RelocateExecuteResult(
+        movedCount: 0,
+        skippedCount: 0,
+        freedBytes: 0,
+        humanFreed: '0 B',
+        updatedPathsCount: 0,
+        movedPaths: [],
+        errors: [],
+      );
+    }
+
+    final selected = _relocateResult!.items.where((i) => i.isSelected).toList();
+    if (selected.isEmpty) {
+      return RelocateExecuteResult(
+        movedCount: 0,
+        skippedCount: 0,
+        freedBytes: 0,
+        humanFreed: '0 B',
+        updatedPathsCount: 0,
+        movedPaths: [],
+        errors: [],
+      );
+    }
+
+    _isMovingRelocate = true;
+    notifyListeners();
+
+    try {
+      final payload = selected
+          .map((item) => RelocateMoveItem(
+                sourcePath: item.sourcePath,
+                targetPath: item.targetPath,
+                isDir: item.isDir,
+                autoLinkPath: item.isDir && _autoLinkPath,
+                envVarName: item.envVarName,
+              ))
+          .toList();
+
+      final result = await _engine.executeRelocate(payload);
+      final movedSet = result.movedPaths.toSet();
+      _relocateResult!.items.removeWhere((item) => movedSet.contains(item.sourcePath));
+
+      await refreshDiskStats();
+      await refreshRelocatedHistory();
+      return result;
+    } finally {
+      _isMovingRelocate = false;
+      notifyListeners();
+    }
+  }
+
+  Future<int> restoreRelocatedItems(List<String> ids) async {
+    if (ids.isEmpty) return 0;
+    final count = await _engine.restoreRelocated(ids);
+    await refreshDiskStats();
+    await refreshRelocatedHistory();
+    await scanRelocate();
     return count;
   }
 }

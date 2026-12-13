@@ -13,7 +13,9 @@ class IoEngineTransport implements PlatformEngineTransport {
   bool _httpAvailable = false;
 
   String? get _enginePath {
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
     final candidates = [
+      '$exeDir${Platform.pathSeparator}rapih_engine.exe',
       'rapih_engine.exe',
       '../rapih_engine/target/release/rapih_engine.exe',
       '../rapih_engine/target/debug/rapih_engine.exe',

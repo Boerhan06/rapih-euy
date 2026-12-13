@@ -4,6 +4,9 @@ target/
 **/*.rs.bk
 Cargo.lock
 
+# Release Distribution Bundles
+dist/
+
 # Flutter & Dart artifacts
 .dart_tool/
 **/.dart_tool/

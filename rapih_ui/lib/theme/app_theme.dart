@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   // Pastel Palette: Matcha & Warm Oatmeal
@@ -23,7 +22,11 @@ class AppTheme {
 
   static ThemeData get theme {
     final base = ThemeData.light(useMaterial3: true);
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(base.textTheme);
+    final textTheme = base.textTheme.apply(
+      fontFamily: 'PlusJakartaSans',
+      bodyColor: textPrimary,
+      displayColor: textPrimary,
+    );
 
     return base.copyWith(
       scaffoldBackgroundColor: background,

@@ -5,6 +5,10 @@ class QuarantineDialog extends StatelessWidget {
   final int totalCount;
   final String totalHumanSize;
   final bool isDirectDelete;
+  final String? customTitle;
+  final String? customInfo;
+  final String? customConfirmLabel;
+  final IconData? customIcon;
   final VoidCallback onConfirm;
 
   const QuarantineDialog({
@@ -12,6 +16,10 @@ class QuarantineDialog extends StatelessWidget {
     required this.totalCount,
     required this.totalHumanSize,
     this.isDirectDelete = false,
+    this.customTitle,
+    this.customInfo,
+    this.customConfirmLabel,
+    this.customIcon,
     required this.onConfirm,
   });
 
@@ -19,12 +27,15 @@ class QuarantineDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final badgeBg = isDirectDelete ? AppTheme.peachPastel : AppTheme.matchaPastel;
     final badgeIconColor = isDirectDelete ? Colors.red.shade700 : AppTheme.matchaDark;
-    final title = isDirectDelete ? 'Konfirmasi Hapus Permanen' : 'Konfirmasi Karantina';
-    final infoText = isDirectDelete
-        ? 'PERHATIAN: Kamu akan menghapus $totalCount file ($totalHumanSize) secara permanen langsung dari disk. File yang dihapus tidak dapat di-restore!'
-        : 'Kamu akan mengamankan $totalCount file ($totalHumanSize) ke Karantina. File TIDAK langsung dihapus permanen dan bisa di-restore kapan saja.';
-    final buttonLabel = isDirectDelete ? 'Hapus Permanen Sekarang' : 'Pindahkan ke Karantina';
+    final title = customTitle ?? (isDirectDelete ? 'Hapus Permanen' : 'Karantina File');
+    final infoText = customInfo ??
+        (isDirectDelete
+            ? 'File dihapus permanen dari disk dan tidak dapat dipulihkan.'
+            : 'File dipindahkan ke karantina dan dapat dipulihkan kapan saja.');
+    final buttonLabel = customConfirmLabel ?? (isDirectDelete ? 'Hapus' : 'Karantina');
     final buttonColor = isDirectDelete ? Colors.red.shade700 : AppTheme.charcoal;
+    final iconData = customIcon ??
+        (isDirectDelete ? Icons.delete_forever_outlined : Icons.shield_outlined);
 
     return Dialog(
       backgroundColor: AppTheme.surface,
@@ -32,8 +43,8 @@ class QuarantineDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
       ),
       child: Container(
-        width: 440,
-        padding: const EdgeInsets.all(28),
+        width: 400,
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,16 +52,16 @@ class QuarantineDialog extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: badgeBg,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
-                    isDirectDelete ? Icons.delete_forever_outlined : Icons.shield_outlined,
+                    iconData,
                     color: badgeIconColor,
-                    size: 26,
+                    size: 24,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -66,11 +77,20 @@ class QuarantineDialog extends StatelessWidget {
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      const Text(
-                        'Selalu tanya sebelum bertindak',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textSecondary,
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppTheme.surfaceOatmeal,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$totalCount file · $totalHumanSize',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -79,15 +99,15 @@ class QuarantineDialog extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: isDirectDelete
                     ? AppTheme.peachPastel.withValues(alpha: 0.45)
                     : AppTheme.surfaceOatmeal,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,9 +115,9 @@ class QuarantineDialog extends StatelessWidget {
                   Icon(
                     isDirectDelete ? Icons.warning_amber_rounded : Icons.info_outline,
                     color: isDirectDelete ? Colors.red.shade700 : AppTheme.charcoal,
-                    size: 20,
+                    size: 18,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       infoText,
@@ -112,7 +132,7 @@ class QuarantineDialog extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -121,7 +141,7 @@ class QuarantineDialog extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(),
                   style: TextButton.styleFrom(
                     foregroundColor: AppTheme.textSecondary,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -138,7 +158,7 @@ class QuarantineDialog extends StatelessWidget {
                     backgroundColor: buttonColor,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),

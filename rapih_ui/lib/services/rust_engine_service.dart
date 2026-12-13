@@ -115,6 +115,55 @@ class RustEngineService {
     return DirectDeleteResult.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<RelocateScanResult> scanRelocate({String? destRoot}) async {
+    try {
+      final data = await _callMethod('scan_relocate', {
+        if (destRoot != null) 'dest_root': destRoot,
+      });
+      return RelocateScanResult.fromJson(data as Map<String, dynamic>);
+    } catch (_) {
+      return _mockRelocateScanResult();
+    }
+  }
+
+  Future<RelocateExecuteResult> executeRelocate(List<RelocateMoveItem> items) async {
+    final payload = items.map((i) => i.toJson()).toList();
+    final data = await _callMethod('execute_relocate', {'items': payload});
+    return RelocateExecuteResult.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<List<RelocateMovedRecord>> listRelocated() async {
+    try {
+      final data = await _callMethod('list_relocated');
+      if (data is List) {
+        return data
+            .map((e) => RelocateMovedRecord.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Future<int> restoreRelocated(List<String> ids) async {
+    final data = await _callMethod('restore_relocated', {'ids': ids});
+    return data as int? ?? ids.length;
+  }
+
+  Future<bool> openFile(String path) async {
+    try {
+      final data = await _callMethod('open_file', {'path': path});
+      return data as bool? ?? true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  String thumbUrl(String path) =>
+      'http://127.0.0.1:8787/thumb?path=${Uri.encodeComponent(path)}';
+
+  String mediaUrl(String path) =>
+      'http://127.0.0.1:8787/media?path=${Uri.encodeComponent(path)}';
+
   // Fallback demo data only used when engine binary/server is unavailable
   dynamic _mockResponse(String method, [Map<String, dynamic>? params]) {
     switch (method) {
@@ -152,11 +201,81 @@ class RustEngineService {
       case 'restore_files':
       case 'purge_files':
       case 'execute_organize':
+      case 'restore_relocated':
         return 1;
+      case 'scan_relocate':
+        return _mockRelocateScanResultJson();
+      case 'list_relocated':
+        return [];
+      case 'execute_relocate':
+        final items = (params?['items'] as List<dynamic>?) ?? [];
+        return {
+          'moved_count': items.length,
+          'skipped_count': 0,
+          'freed_bytes': 0,
+          'human_freed': '0 B',
+          'updated_paths_count': items.length,
+          'moved_paths': items.map((e) => (e as Map<String, dynamic>)['source_path'] ?? '').toList(),
+          'errors': [],
+        };
       default:
         return null;
     }
   }
+
+  RelocateScanResult _mockRelocateScanResult() =>
+      RelocateScanResult.fromJson(_mockRelocateScanResultJson());
+
+  Map<String, dynamic> _mockRelocateScanResultJson() => {
+        'target_drive_root': 'D:\\RapihMoved',
+        'target_drive_available': true,
+        'target_drive_free_bytes': 43864408064,
+        'human_target_free': '40.85 GB',
+        'total_candidates': 3,
+        'total_movable_bytes': 5153960755,
+        'human_movable': '4.80 GB',
+        'items': [
+          {
+            'id': 'dev_rustup',
+            'name': 'Rustup Toolchains',
+            'source_path': 'C:\\Users\\Burhan\\.rustup',
+            'target_path': 'D:\\RapihMoved\\DevCache\\Rustup',
+            'is_dir': true,
+            'size_bytes': 1549795328,
+            'human_size': '1.44 GB',
+            'category': 'DevCache',
+            'automation_label': 'Junction + Env',
+            'env_var_name': 'RUSTUP_HOME',
+            'is_running': false,
+          },
+          {
+            'id': 'app_vscode',
+            'name': 'Microsoft VS Code',
+            'source_path': 'C:\\Users\\Burhan\\AppData\\Local\\Programs\\Microsoft VS Code',
+            'target_path': 'D:\\RapihMoved\\Apps\\Microsoft VS Code',
+            'is_dir': true,
+            'size_bytes': 419430400,
+            'human_size': '400.0 MB',
+            'category': 'App',
+            'automation_label': 'Junction + PATH',
+            'env_var_name': null,
+            'is_running': true,
+          },
+          {
+            'id': 'file_iso',
+            'name': 'Ubuntu_Desktop_24.04_LTS.iso',
+            'source_path': 'C:\\Users\\Burhan\\Downloads\\Ubuntu_Desktop_24.04_LTS.iso',
+            'target_path': 'D:\\RapihMoved\\Files\\Downloads\\Ubuntu_Desktop_24.04_LTS.iso',
+            'is_dir': false,
+            'size_bytes': 3184735027,
+            'human_size': '2.97 GB',
+            'category': 'LargeFile',
+            'automation_label': 'Pindah Bersih',
+            'env_var_name': null,
+            'is_running': false,
+          },
+        ],
+      };
 
   ScanResult _mockScanResult() => ScanResult.fromJson(_mockScanResultJson());
 
@@ -174,7 +293,7 @@ class RustEngineService {
             'size_bytes': 145000000,
             'human_size': '138.2 MB',
             'category': 'WindowsTemp',
-            'reason': 'File sementara sistem (usia 45 hari)',
+            'reason': 'Usia 45 hari',
             'last_modified': '2026-10-12 11:20',
             'recommended_for_deletion': true,
           },
@@ -185,7 +304,7 @@ class RustEngineService {
             'size_bytes': 102400000,
             'human_size': '97.6 MB',
             'category': 'OldInstaller',
-            'reason': 'Installer lama diunduh 62 hari lalu',
+            'reason': 'Diunduh 62 hari lalu',
             'last_modified': '2026-09-25 09:14',
             'recommended_for_deletion': true,
           },
@@ -196,7 +315,7 @@ class RustEngineService {
             'size_bytes': 850000000,
             'human_size': '810.6 MB',
             'category': 'Duplicate',
-            'reason': 'Duplikat identik dari Asset_Project_Final.zip',
+            'reason': 'Sama dengan Asset_Project_Final.zip',
             'last_modified': '2026-11-02 16:40',
             'hash': 'c8a3f9e21...',
             'recommended_for_deletion': true,
@@ -208,7 +327,7 @@ class RustEngineService {
             'size_bytes': 3432448320,
             'human_size': '3.19 GB',
             'category': 'LargeForgotten',
-            'reason': 'File besar berukuran 3.19 GB, belum dibuka 110 hari',
+            'reason': '110 hari tak dibuka',
             'last_modified': '2026-08-08 14:02',
             'recommended_for_deletion': false,
           },

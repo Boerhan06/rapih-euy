@@ -20,7 +20,7 @@ class DiskSummaryCard extends StatelessWidget {
         border: Border.all(color: AppTheme.borderLight),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -29,17 +29,30 @@ class DiskSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: AppTheme.matchaPastel,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.matchaDark.withValues(alpha: 0.14),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
-                child: const Icon(Icons.cleaning_services_rounded, color: AppTheme.matchaDark, size: 22),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  'assets/images/app_logo.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const ColoredBox(
+                    color: AppTheme.matchaPastel,
+                    child: Icon(Icons.cleaning_services_rounded, color: AppTheme.matchaDark, size: 22),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -47,7 +60,7 @@ class DiskSummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Rapih Euy v1.0',
+                      'Rapih Euy',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary,
@@ -55,7 +68,7 @@ class DiskSummaryCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      disk?.name ?? 'Penyimpanan Utama',
+                      disk?.name ?? 'Disk Utama',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -72,15 +85,14 @@ class DiskSummaryCard extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // Two-column Stats (similar to Mockup: Current Balance & Bonus Balance)
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Ruang Terpakai',
+                    const Text(
+                      'Terpakai',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary,
@@ -98,8 +110,8 @@ class DiskSummaryCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'dari ${disk?.humanTotal ?? '--'}',
-                      style: TextStyle(
+                      '/ ${disk?.humanTotal ?? '--'}',
+                      style: const TextStyle(
                         fontSize: 11,
                         color: AppTheme.textMuted,
                       ),
@@ -117,8 +129,8 @@ class DiskSummaryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Bisa Dibersihkan',
+                    const Text(
+                      'Siap Bersih',
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary,
@@ -136,8 +148,8 @@ class DiskSummaryCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${state.scanResult?.totalCandidates ?? 0} file terdeteksi',
-                      style: TextStyle(
+                      '${state.scanResult?.totalCandidates ?? 0} file',
+                      style: const TextStyle(
                         fontSize: 11,
                         color: AppTheme.textMuted,
                       ),
@@ -150,7 +162,6 @@ class DiskSummaryCard extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // Progress Bar
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: LinearProgressIndicator(
@@ -163,7 +174,6 @@ class DiskSummaryCard extends StatelessWidget {
 
           const SizedBox(height: 20),
 
-          // Quick Action Pill Buttons (like Deposit & Withdraw in Mockup)
           Row(
             children: [
               Expanded(
@@ -176,7 +186,7 @@ class DiskSummaryCard extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
                       : const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(state.isScanning ? 'Memindai...' : 'Pindai Cepat'),
+                  label: Text(state.isScanning ? 'Memindai...' : 'Pindai'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.charcoal,
                     foregroundColor: Colors.white,
@@ -191,7 +201,7 @@ class DiskSummaryCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => state.setNavIndex(2), // Navigate to Quarantine
+                  onPressed: () => state.setNavIndex(3),
                   icon: const Icon(Icons.shield_outlined, size: 18),
                   label: const Text('Karantina'),
                   style: OutlinedButton.styleFrom(

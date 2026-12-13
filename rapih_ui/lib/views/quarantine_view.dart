@@ -3,21 +3,30 @@ import 'package:provider/provider.dart';
 import '../models/engine_models.dart';
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/quarantine_dialog.dart';
 
 class QuarantineView extends StatelessWidget {
   const QuarantineView({super.key});
+
+  String _selectedHumanSize(List<QuarantineEntry> entries) {
+    final bytes = entries.where((e) => e.isSelected).fold<int>(0, (sum, e) => sum + e.sizeBytes);
+    if (bytes >= 1073741824) return '${(bytes / 1073741824).toStringAsFixed(2)} GB';
+    if (bytes >= 1048576) return '${(bytes / 1048576).toStringAsFixed(1)} MB';
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '$bytes B';
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final index = state.quarantineIndex;
     final entries = index?.entries ?? [];
+    final selectedCount = entries.where((e) => e.isSelected).length;
 
     return Column(
       children: [
-        // Top Header Info
         Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
           decoration: const BoxDecoration(
             color: AppTheme.surface,
             border: Border(bottom: BorderSide(color: AppTheme.borderLight)),
@@ -29,20 +38,20 @@ class QuarantineView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Brankas Karantina Aman',
+                      'Karantina',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Total tersimpan di karantina: ${index?.humanTotalSize ?? '0 B'} (${entries.length} file)',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        _statBadge('${entries.length} file'),
+                        _statBadge(index?.humanTotalSize ?? '0 B'),
+                      ],
                     ),
                   ],
                 ),
@@ -52,6 +61,7 @@ class QuarantineView extends StatelessWidget {
                 icon: const Icon(Icons.refresh, size: 16),
                 label: const Text('Segarkan'),
                 style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 ),
               ),
@@ -59,7 +69,6 @@ class QuarantineView extends StatelessWidget {
           ),
         ),
 
-        // List
         Expanded(
           child: entries.isEmpty
               ? Center(
@@ -70,14 +79,14 @@ class QuarantineView extends StatelessWidget {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: AppTheme.matchaPastel.withOpacity(0.5),
+                          color: AppTheme.matchaPastel.withValues(alpha: 0.5),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.shield_outlined, color: AppTheme.matchaDark, size: 34),
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'Karantina Masih Kosong',
+                        'Karantina Kosong',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -86,7 +95,7 @@ class QuarantineView extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'File yang kamu amankan dari Rekomendasi Bersih akan tersimpan di sini.',
+                        'File yang diamankan akan muncul di sini.',
                         style: TextStyle(
                           fontSize: 13,
                           color: AppTheme.textSecondary,
@@ -96,7 +105,7 @@ class QuarantineView extends StatelessWidget {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
                   itemCount: entries.length,
                   itemBuilder: (context, idx) {
                     final entry = entries[idx];
@@ -105,15 +114,14 @@ class QuarantineView extends StatelessWidget {
                 ),
         ),
 
-        // Bottom Actions
-        if (entries.any((e) => e.isSelected))
+        if (selectedCount > 0)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
             decoration: BoxDecoration(
               color: AppTheme.surface,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, -4),
                 ),
@@ -128,7 +136,7 @@ class QuarantineView extends StatelessWidget {
                 runSpacing: 12,
                 children: [
                   Text(
-                    '${entries.where((e) => e.isSelected).length} file dipilih',
+                    '$selectedCount dipilih',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -145,58 +153,50 @@ class QuarantineView extends StatelessWidget {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('$count file berhasil dikembalikan ke lokasi aslinya!'),
+                                content: Text('$count file dipulihkan.'),
                                 backgroundColor: AppTheme.matchaDark,
                               ),
                             );
                           }
                         },
                         icon: const Icon(Icons.restore_page_outlined, size: 18),
-                        label: const Text('Restore ke Lokasi Asli'),
+                        label: const Text('Pulihkan'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.textPrimary,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                           ),
                         ),
                       ),
                       ElevatedButton.icon(
-                        onPressed: () async {
-                          final confirm = await showDialog<bool>(
+                        onPressed: () {
+                          showDialog(
                             context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('Hapus Permanen?'),
-                              content: const Text(
-                                'Tindakan ini akan menghapus file dari disk secara permanen dan tidak dapat dikembalikan lagi.',
-                              ),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-                                ElevatedButton(
-                                  onPressed: () => Navigator.pop(ctx, true),
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade700, foregroundColor: Colors.white),
-                                  child: const Text('Hapus Permanen'),
-                                ),
-                              ],
+                            builder: (ctx) => QuarantineDialog(
+                              totalCount: selectedCount,
+                              totalHumanSize: _selectedHumanSize(entries),
+                              isDirectDelete: true,
+                              onConfirm: () async {
+                                final count = await state.purgeSelectedQuarantine();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('$count file dihapus permanen.'),
+                                      backgroundColor: AppTheme.charcoal,
+                                    ),
+                                  );
+                                }
+                              },
                             ),
                           );
-
-                          if (confirm == true) {
-                            final count = await state.purgeSelectedQuarantine();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('$count file dihapus secara permanen.'),
-                                  backgroundColor: AppTheme.charcoal,
-                                ),
-                              );
-                            }
-                          }
                         },
                         icon: const Icon(Icons.delete_forever_outlined, size: 18),
-                        label: const Text('Hapus Permanen'),
+                        label: const Text('Hapus'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red.shade700,
                           foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -212,16 +212,34 @@ class QuarantineView extends StatelessWidget {
     );
   }
 
+  Widget _statBadge(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceOatmeal,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: AppTheme.textSecondary,
+        ),
+      ),
+    );
+  }
+
   Widget _buildQuarantineCard(BuildContext context, QuarantineEntry entry, AppState state) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: entry.isSelected
-              ? AppTheme.charcoal.withOpacity(0.25)
+              ? AppTheme.charcoal.withValues(alpha: 0.25)
               : AppTheme.borderLight,
         ),
       ),
@@ -252,19 +270,20 @@ class QuarantineView extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Text(
                       entry.humanSize,
                       style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
                         color: AppTheme.textPrimary,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
-                  'Asal: ${entry.originalPath}',
+                  entry.originalPath,
                   style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

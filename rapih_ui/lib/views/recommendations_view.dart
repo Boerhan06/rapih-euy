@@ -16,9 +16,8 @@ class RecommendationsView extends StatelessWidget {
 
     return Column(
       children: [
-        // Top Filter Bar & Search
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
           decoration: const BoxDecoration(
             color: AppTheme.surface,
             border: Border(bottom: BorderSide(color: AppTheme.borderLight)),
@@ -27,7 +26,6 @@ class RecommendationsView extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  // Search Box
                   Expanded(
                     child: Container(
                       height: 44,
@@ -38,7 +36,7 @@ class RecommendationsView extends StatelessWidget {
                       child: TextField(
                         onChanged: state.setSearchQuery,
                         decoration: const InputDecoration(
-                          hintText: 'Cari nama file atau direktori...',
+                          hintText: 'Cari file...',
                           prefixIcon: Icon(Icons.search, size: 20, color: AppTheme.textSecondary),
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.symmetric(vertical: 12),
@@ -46,10 +44,7 @@ class RecommendationsView extends StatelessWidget {
                       ),
                     ),
                   ),
-
                   const SizedBox(width: 14),
-
-                  // Sort Dropdown
                   Container(
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -62,8 +57,8 @@ class RecommendationsView extends StatelessWidget {
                         value: state.sortBy,
                         icon: const Icon(Icons.arrow_drop_down, color: AppTheme.charcoal),
                         items: const [
-                          DropdownMenuItem(value: 'size_desc', child: Text('Ukuran Terbesar')),
-                          DropdownMenuItem(value: 'name_asc', child: Text('Nama File')),
+                          DropdownMenuItem(value: 'size_desc', child: Text('Terbesar')),
+                          DropdownMenuItem(value: 'name_asc', child: Text('Nama A-Z')),
                           DropdownMenuItem(value: 'category', child: Text('Kategori')),
                         ],
                         onChanged: (v) {
@@ -74,36 +69,58 @@ class RecommendationsView extends StatelessWidget {
                   ),
                 ],
               ),
-
-              const SizedBox(height: 12),
-
-              // Filter Category Chips
+              const SizedBox(height: 14),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     _buildFilterChip(
-                      label: 'Semua Kategori',
+                      label: 'Semua',
                       isSelected: state.selectedCategoryFilter == null,
                       onTap: () => state.setCategoryFilter(null),
                     ),
                     _buildFilterChip(
-                      label: 'Temp Windows',
+                      label: 'Cache App',
+                      isSelected: state.selectedCategoryFilter == FileCategory.appCache,
+                      onTap: () => state.setCategoryFilter(FileCategory.appCache),
+                    ),
+                    _buildFilterChip(
+                      label: 'Cache Dev',
+                      isSelected: state.selectedCategoryFilter == FileCategory.devCache,
+                      onTap: () => state.setCategoryFilter(FileCategory.devCache),
+                    ),
+                    _buildFilterChip(
+                      label: 'Runtime AI',
+                      isSelected: state.selectedCategoryFilter == FileCategory.runtimeCache,
+                      onTap: () => state.setCategoryFilter(FileCategory.runtimeCache),
+                    ),
+                    _buildFilterChip(
+                      label: 'Arsip',
+                      isSelected: state.selectedCategoryFilter == FileCategory.archives,
+                      onTap: () => state.setCategoryFilter(FileCategory.archives),
+                    ),
+                    _buildFilterChip(
+                      label: 'Media',
+                      isSelected: state.selectedCategoryFilter == FileCategory.media,
+                      onTap: () => state.setCategoryFilter(FileCategory.media),
+                    ),
+                    _buildFilterChip(
+                      label: 'Temp',
                       isSelected: state.selectedCategoryFilter == FileCategory.windowsTemp,
                       onTap: () => state.setCategoryFilter(FileCategory.windowsTemp),
                     ),
                     _buildFilterChip(
-                      label: 'File Duplikat',
+                      label: 'Duplikat',
                       isSelected: state.selectedCategoryFilter == FileCategory.duplicate,
                       onTap: () => state.setCategoryFilter(FileCategory.duplicate),
                     ),
                     _buildFilterChip(
-                      label: 'File Besar (>100MB)',
+                      label: 'File Besar',
                       isSelected: state.selectedCategoryFilter == FileCategory.largeForgotten,
                       onTap: () => state.setCategoryFilter(FileCategory.largeForgotten),
                     ),
                     _buildFilterChip(
-                      label: 'Installer Bekas',
+                      label: 'Installer',
                       isSelected: state.selectedCategoryFilter == FileCategory.oldInstaller,
                       onTap: () => state.setCategoryFilter(FileCategory.oldInstaller),
                     ),
@@ -114,14 +131,13 @@ class RecommendationsView extends StatelessWidget {
           ),
         ),
 
-        // Select All / Deselect All Action Row
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
           child: Row(
             children: [
               Expanded(
                 child: Text(
-                  'Ditemukan ${files.length} kandidat file',
+                  '${files.length} file',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -144,7 +160,6 @@ class RecommendationsView extends StatelessWidget {
           ),
         ),
 
-        // File List
         Expanded(
           child: files.isEmpty
               ? Center(
@@ -166,7 +181,7 @@ class RecommendationsView extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'Semuanya Rapih & Bersih!',
+                        'Sudah Bersih',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -175,7 +190,7 @@ class RecommendationsView extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Tidak ditemukan file sampah pada kategori yang dipilih.',
+                        'Tidak ada file pada kategori ini.',
                         style: TextStyle(
                           fontSize: 13,
                           color: AppTheme.textSecondary,
@@ -185,7 +200,7 @@ class RecommendationsView extends StatelessWidget {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
                   itemCount: files.length,
                   itemBuilder: (context, index) {
                     final file = files[index];
@@ -197,15 +212,14 @@ class RecommendationsView extends StatelessWidget {
                 ),
         ),
 
-        // Bottom Action Bar (Fixed bar like Mockup bottom cards)
         if (state.selectedFilesCount > 0)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
             decoration: BoxDecoration(
               color: AppTheme.surface,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 10,
                   offset: const Offset(0, -4),
                 ),
@@ -219,23 +233,31 @@ class RecommendationsView extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 10,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${state.selectedFilesCount} file terpilih',
+                        '${state.selectedFilesCount} dipilih',
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      Text(
-                        'Bisa bebaskan: ${state.selectedFilesHumanBytes}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.matchaDark,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.matchaPastel,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          state.selectedFilesHumanBytes,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.matchaDark,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -256,12 +278,12 @@ class RecommendationsView extends StatelessWidget {
                                 final res = await state.deleteSelectedFilesDirectly();
                                 if (context.mounted) {
                                   final skippedNote = res.skippedCount > 0
-                                      ? ' (${res.skippedCount} dilewati karena terkunci sistem)'
+                                      ? ' (${res.skippedCount} dilewati)'
                                       : '';
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        '${res.deletedCount} file dihapus langsung (${res.humanFreed} dibebaskan)$skippedNote',
+                                        '${res.deletedCount} file dihapus (${res.humanFreed})$skippedNote.',
                                       ),
                                       backgroundColor: Colors.red.shade700,
                                     ),
@@ -273,12 +295,12 @@ class RecommendationsView extends StatelessWidget {
                         },
                         icon: Icon(Icons.delete_forever_outlined, size: 18, color: Colors.red.shade700),
                         label: Text(
-                          'Hapus Langsung',
+                          'Hapus',
                           style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.w600),
                         ),
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(color: Colors.red.shade200),
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(22),
                           ),
@@ -297,7 +319,7 @@ class RecommendationsView extends StatelessWidget {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('$count file berhasil dipindahkan ke Karantina!'),
+                                      content: Text('$count file masuk karantina.'),
                                       backgroundColor: AppTheme.charcoal,
                                     ),
                                   );
@@ -307,7 +329,7 @@ class RecommendationsView extends StatelessWidget {
                           );
                         },
                         icon: const Icon(Icons.shield_outlined, size: 18),
-                        label: const Text('Amankan ke Karantina'),
+                        label: const Text('Karantina'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.charcoal,
                           foregroundColor: Colors.white,

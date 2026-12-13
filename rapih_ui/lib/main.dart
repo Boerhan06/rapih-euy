@@ -22,7 +22,7 @@ class RapihEuyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Rapih Euy - Manajemen & Pembersih File',
+      title: 'Rapih Euy',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       home: const MainLayout(),

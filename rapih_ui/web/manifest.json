@@ -1,11 +1,11 @@
 {
-    "name": "rapih_ui",
-    "short_name": "rapih_ui",
+    "name": "Rapih Euy",
+    "short_name": "Rapih Euy",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8F6EE",
+    "theme_color": "#2E5339",
+    "description": "Pembersih Disk, Auto-Organizer & Relokasi App Windows",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

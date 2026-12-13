@@ -7,6 +7,9 @@ pub enum FileCategory {
     LargeForgotten,
     OldInstaller,
     EmptyFolder,
+    AppCache,
+    DevCache,
+    RuntimeCache,
     Documents,
     Media,
     Archives,
@@ -27,6 +30,10 @@ pub struct ScannedFile {
     pub last_modified: Option<String>,
     pub hash: Option<String>,
     pub recommended_for_deletion: bool,
+    #[serde(default)]
+    pub is_dir: bool,
+    #[serde(default)]
+    pub media_type: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

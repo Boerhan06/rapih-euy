@@ -1,3 +1,4 @@
+use crate::fs_utils;
 use crate::models::{format_bytes, DirectDeleteResult, QuarantineEntry, QuarantineIndex};
 use crate::scanner::Scanner;
 use chrono::Utc;
@@ -8,13 +9,20 @@ pub struct QuarantineManager;
 
 impl QuarantineManager {
     pub fn get_vault_dir() -> PathBuf {
+        // Prefer D:\.rapih_quarantine when D: exists so quarantining frees C: immediately
+        let d_drive = Path::new(r"D:\");
+        if d_drive.exists() {
+            let d_vault = PathBuf::from(r"D:\.rapih_quarantine");
+            let _ = fs::create_dir_all(&d_vault);
+            return d_vault;
+        }
+
         if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
             let p = PathBuf::from(local_app).join("RapihEuy").join("Quarantine");
             let _ = fs::create_dir_all(&p);
             return p;
         }
 
-        // Fallback local directory
         let fallback = PathBuf::from(".rapih_quarantine");
         let _ = fs::create_dir_all(&fallback);
         fallback
@@ -74,12 +82,12 @@ impl QuarantineManager {
                 .to_string_lossy()
                 .to_string();
 
-            let metadata = match src.metadata() {
-                Ok(m) => m,
-                Err(_) => continue,
+            let size = if src.is_dir() {
+                fs_utils::dir_size_bytes(src)
+            } else {
+                src.metadata().map(|m| m.len()).unwrap_or(0)
             };
 
-            let size = metadata.len();
             let id = format!(
                 "quar_{}_{}",
                 Utc::now().timestamp_millis(),
@@ -89,23 +97,21 @@ impl QuarantineManager {
             let vault_filename = format!("{}_{}", id, filename);
             let dest_path = vault.join(&vault_filename);
 
-            // Compute hash before moving
-            let hash = Scanner::compute_file_hash(src).ok();
+            let hash = if src.is_file() {
+                Scanner::compute_file_hash(src).ok()
+            } else {
+                None
+            };
 
-            // Safe move (fallback to copy + remove for cross-drive operations)
-            if fs::rename(src, &dest_path).is_err() {
-                fs::copy(src, &dest_path)?;
-                if src.is_file() {
-                    let _ = fs::remove_file(src);
-                } else if src.is_dir() {
-                    let _ = fs::remove_dir_all(src);
-                }
+            // Move both files and directories safely across drives
+            if fs_utils::move_path_safely(src, &dest_path).is_err() {
+                continue;
             }
 
             let reason_str = reasons
                 .and_then(|r| r.get(idx))
                 .cloned()
-                .unwrap_or_else(|| "Dihapus oleh pengguna".to_string());
+                .unwrap_or_else(|| "Dipilih pengguna".to_string());
 
             let entry = QuarantineEntry {
                 id,
@@ -133,7 +139,6 @@ impl QuarantineManager {
     pub fn restore_files(entry_ids: &[String]) -> Result<usize, std::io::Error> {
         let mut index = Self::load_index();
         let mut restored_count = 0;
-
         let mut remaining_entries = Vec::new();
 
         for entry in index.entries {
@@ -146,11 +151,11 @@ impl QuarantineManager {
                         let _ = fs::create_dir_all(parent);
                     }
 
-                    if fs::rename(q_path, orig_path).is_err() {
-                        fs::copy(q_path, orig_path)?;
-                        let _ = fs::remove_file(q_path);
+                    if fs_utils::move_path_safely(q_path, orig_path).is_ok() {
+                        restored_count += 1;
+                    } else {
+                        remaining_entries.push(entry);
                     }
-                    restored_count += 1;
                 }
             } else {
                 remaining_entries.push(entry);
@@ -168,15 +173,19 @@ impl QuarantineManager {
     pub fn purge_files(entry_ids: &[String]) -> Result<usize, std::io::Error> {
         let mut index = Self::load_index();
         let mut purged_count = 0;
-
         let mut remaining_entries = Vec::new();
 
         for entry in index.entries {
             if entry_ids.contains(&entry.id) {
                 let q_path = Path::new(&entry.quarantine_path);
                 if q_path.exists() {
-                    let _ = fs::remove_file(q_path);
-                    purged_count += 1;
+                    let (ok, _) = fs_utils::delete_path_best_effort(q_path);
+                    if ok {
+                        purged_count += 1;
+                    }
+                    if q_path.exists() {
+                        remaining_entries.push(entry);
+                    }
                 }
             } else {
                 remaining_entries.push(entry);
@@ -204,17 +213,13 @@ impl QuarantineManager {
                 continue;
             }
 
-            let size = target.metadata().map(|m| m.len()).unwrap_or(0);
-            let remove_result = if target.is_dir() {
-                fs::remove_dir_all(target)
-            } else {
-                fs::remove_file(target)
-            };
-
-            if remove_result.is_ok() {
+            let (ok, freed) = fs_utils::delete_path_best_effort(target);
+            if ok {
                 deleted_count += 1;
-                freed_bytes += size;
-                deleted_paths.push(file_path_str.clone());
+                freed_bytes += freed;
+                if !target.exists() {
+                    deleted_paths.push(file_path_str.clone());
+                }
             } else {
                 skipped_count += 1;
             }
@@ -227,5 +232,25 @@ impl QuarantineManager {
             human_freed: format_bytes(freed_bytes),
             deleted_paths,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_delete_directory_best_effort() {
+        let base = std::env::temp_dir().join(format!("rapih_del_dir_{}", std::process::id()));
+        let sub = base.join("cache_sub");
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&sub).unwrap();
+        fs::write(sub.join("a.bin"), vec![1u8; 1024]).unwrap();
+        fs::write(base.join("b.bin"), vec![2u8; 2048]).unwrap();
+
+        let res = QuarantineManager::delete_files_directly(&[base.to_string_lossy().to_string()]);
+        assert_eq!(res.deleted_count, 1);
+        assert_eq!(res.freed_bytes, 3072);
+        assert!(!base.exists());
     }
 }
