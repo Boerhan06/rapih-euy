@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/preview-dashboard.jpg" alt="Rapih Euy — Matcha Split Dashboard Preview" width="920" />
+  <img src="rapih_ui/assets/images/app_logo.png" alt="Rapih Euy Logo" width="112" />
 </p>
 
 <h1 align="center">Rapih Euy</h1>
@@ -35,6 +35,10 @@
 - **5 Tab Terstruktur:** `Ringkasan`, `Pembersih`, `Auto-Rapih`, `Pindah Disk`, dan `Karantina`.
 - **Panel Ringkasan & Right Inspector:** Gauge melingkar beranimasi, kartu multi-drive (`SSD Internal`, `HDD Internal`, `USB Flash`), breakdown kategori sampah terbesar, serta latar kertas grid & ornamen *claymorphic* Matcha-Putih.
 - **Opening Animation & Pintasan Desktop:** Dilengkapi animasi pembuka ringan (`opening_animation.webp`) yang bisa dilewati kapan saja (`Lewati` / `Esc` / `Space`), serta pintasan keyboard (`Ctrl+1..5`, `Ctrl+R`, `Ctrl+F`, `Esc`).
+
+<p align="center">
+  <img src="docs/preview-dashboard.jpg" alt="Pratinjau Dashboard Rapih Euy (Matcha Split)" width="860" />
+</p>
 
 ### 2. Adaptive Parallel Rust Engine (`rayon` + `BLAKE3`)
 - **Per-Drive Concurrency Gate:** Otomatis menyesuaikan jumlah worker berdasarkan jenis media (`SSD Internal`: hingga 8 worker, `HDD Internal`: 2 worker, `USB Removable`: 1 worker).
@@ -182,4 +186,4 @@ Selain tombol **1-klik `Pasang ke Antigravity`** di pojok kiri bawah aplikasi, k
 
 ## Lisensi
 
-Proyek ini dilisensikan di bawah **MIT License**.
+Proyek ini dilisensikan di bawah **[MIT License](LICENSE)** — bebas digunakan, dimodifikasi, dan didistribusikan sesuai ketentuan pada berkas `LICENSE`.
