@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum FileCategory {
     WindowsTemp,
     Duplicate,
@@ -37,6 +37,15 @@ pub struct ScannedFile {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CategorySummary {
+    pub category: FileCategory,
+    pub label: String,
+    pub count: usize,
+    pub total_bytes: u64,
+    pub human_size: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanResult {
     pub total_scanned_files: usize,
     pub total_candidates: usize,
@@ -44,6 +53,12 @@ pub struct ScanResult {
     pub human_reclaimable: String,
     pub items: Vec<ScannedFile>,
     pub scan_duration_ms: u128,
+    #[serde(default)]
+    pub category_breakdown: Vec<CategorySummary>,
+    #[serde(default)]
+    pub worker_summary: String,
+    #[serde(default)]
+    pub scanned_targets: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -83,7 +98,7 @@ pub struct QuarantineIndex {
     pub human_total_size: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DiskStats {
     pub name: String,
     pub mount_point: String,
@@ -94,6 +109,63 @@ pub struct DiskStats {
     pub human_available: String,
     pub human_used: String,
     pub usage_percentage: f32,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub is_removable: bool,
+    #[serde(default)]
+    pub file_system: String,
+    #[serde(default)]
+    pub is_read_only: bool,
+    #[serde(default)]
+    pub recommended_workers: usize,
+    #[serde(default)]
+    pub drive_badge: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StartScanResponse {
+    pub job_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScanJobStatus {
+    pub job_id: String,
+    pub status: String,
+    pub phase: String,
+    pub progress: f64,
+    pub scanned_files: usize,
+    pub candidates_found: usize,
+    pub reclaimable_bytes: u64,
+    pub human_reclaimable: String,
+    pub worker_summary: String,
+    pub current_target: String,
+    pub error: Option<String>,
+    pub result: Option<ScanResult>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CancelScanResponse {
+    pub cancelled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PickFolderResponse {
+    pub path: Option<String>,
+    pub cancelled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QuarantineVaultOption {
+    pub id: String,
+    pub label: String,
+    pub path: String,
+    pub mount_point: String,
+    pub available_bytes: u64,
+    pub human_available: String,
+    pub is_removable: bool,
+    pub frees_source_space: bool,
+    pub recommended: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -103,6 +175,8 @@ pub struct DirectDeleteResult {
     pub freed_bytes: u64,
     pub human_freed: String,
     pub deleted_paths: Vec<String>,
+    #[serde(default)]
+    pub errors: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -147,5 +221,24 @@ pub fn format_bytes(bytes: u64) -> String {
         format!("{:.1} KB", b / KB)
     } else {
         format!("{} B", bytes)
+    }
+}
+
+pub fn category_display_label(cat: &FileCategory) -> &'static str {
+    match cat {
+        FileCategory::WindowsTemp => "Temp",
+        FileCategory::Duplicate => "Duplikat",
+        FileCategory::LargeForgotten => "File Besar",
+        FileCategory::OldInstaller => "Installer Lama",
+        FileCategory::EmptyFolder => "Folder Kosong",
+        FileCategory::AppCache => "Cache App",
+        FileCategory::DevCache => "Cache Dev",
+        FileCategory::RuntimeCache => "Runtime AI",
+        FileCategory::Documents => "Dokumen",
+        FileCategory::Media => "Media",
+        FileCategory::Archives => "Arsip",
+        FileCategory::Installers => "Installer",
+        FileCategory::Developer => "Developer",
+        FileCategory::Miscellaneous => "Lainnya",
     }
 }

@@ -12,3 +12,4 @@ blake3 = "1.5"
 walkdir = "2.5"
 chrono = { version = "0.4", features = ["serde"] }
 sysinfo = "0.33"
+rayon = "1.10"

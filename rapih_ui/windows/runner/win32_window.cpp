@@ -303,8 +303,8 @@ void Win32Window::UpdateTheme(HWND const window) {
   DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
                         &enable_dark_mode, sizeof(enable_dark_mode));
 
-  // Match Windows 11 title bar chrome to AppTheme.background (#F8F6EE) & textPrimary (#1E2024).
-  COLORREF caption_color = RGB(248, 246, 238);
+  // Match Windows 11 title bar chrome to AppTheme.background (#F7FBF8) & textPrimary (#1E2024).
+  COLORREF caption_color = RGB(247, 251, 248);
   COLORREF text_color = RGB(30, 32, 36);
   DwmSetWindowAttribute(window, DWMWA_CAPTION_COLOR, &caption_color,
                         sizeof(caption_color));

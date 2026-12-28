@@ -251,12 +251,41 @@ if (!releaseDir) {
   process.exit(1);
 }
 
+function maybeRefreshWindowsShortcuts() {
+  if (process.platform !== 'win32') return;
+
+  const shortcutScript = path.join(rootDir, 'scripts', 'install-shortcut.ps1');
+  if (!fs.existsSync(shortcutScript)) return;
+
+  const userProfile = process.env.USERPROFILE || '';
+  const appData = process.env.APPDATA || '';
+  const existingShortcutCandidates = [
+    userProfile ? path.join(userProfile, 'Desktop', 'Rapih Euy.lnk') : '',
+    appData ? path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Rapih Euy.lnk') : '',
+  ].filter(Boolean);
+
+  if (existingShortcutCandidates.some((p) => fs.existsSync(p))) {
+    const status = run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', shortcutScript]);
+    if (status !== 0) {
+      console.warn('[build] Warning: Failed to refresh existing Windows shortcuts. Run `npm run install:shortcut` manually.');
+    }
+  } else {
+    console.log('[build] Tip: Run `npm run install:shortcut` to create Desktop & Start Menu shortcuts.');
+  }
+}
+
 console.log('\n=== [3/3] Packaging Standalone Windows App ===');
 const distAppDir = path.join(rootDir, 'dist', 'RapihEuy');
 fs.rmSync(distAppDir, { recursive: true, force: true });
 fs.mkdirSync(distAppDir, { recursive: true });
 fs.cpSync(releaseDir, distAppDir, { recursive: true });
 fs.copyFileSync(builtEngineExe, path.join(distAppDir, 'rapih_engine.exe'));
+
+const appIconSource = path.join(uiDir, 'windows', 'runner', 'resources', 'app_icon.ico');
+const appIconDest = path.join(distAppDir, 'app_icon.ico');
+if (fs.existsSync(appIconSource)) {
+  fs.copyFileSync(appIconSource, appIconDest);
+}
 
 const exeName = fs.existsSync(path.join(distAppDir, 'RapihEuy.exe')) ? 'RapihEuy.exe' : 'rapih_ui.exe';
 const stats = getDirStats(distAppDir);
@@ -265,4 +294,9 @@ console.log('\n[build] Build complete!');
 console.log(`        App folder : ${distAppDir}`);
 console.log(`        Executable : ${path.join(distAppDir, exeName)}`);
 console.log(`        Engine     : ${path.join(distAppDir, 'rapih_engine.exe')}`);
+if (fs.existsSync(appIconDest)) {
+  console.log(`        Icon       : ${appIconDest}`);
+}
 console.log(`        Bundle size: ${formatBytes(stats.bytes)} (${stats.files} files)`);
+
+maybeRefreshWindowsShortcuts();
